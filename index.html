@@ -57,22 +57,34 @@
             return;
         }
 
-        // 2. Teste de GPU (WebGL Stress)
-        try {
-            const gl = canvas.getContext('webgl');
-            if (!gl) throw new Error("WebGL não suportado");
-            
-            // Tenta renderizar algo complexo que pode causar estouro de buffer na GPU
-            gl.clearColor(0.0, 0.0, 0.0, 1.0);
-            gl.clear(gl.COLOR_BUFFER_BIT);
-            
-            // Simula um cálculo pesado
-            let shaderCode = "void main() { gl_FragColor = vec4(1.0, 0.0, 0.0, 1.0); }";
-            // Lógica simplificada de teste
-            results.push("GPU: STABLE");
-        } catch (e) {
-            results.push(`GPU: EXPLOITED - ${e.message}`);
+        // 2. Teste de Fallback e Memória (Já que WebGL falhou)
+try {
+    // Tenta obter o contexto 2D padrão
+    const gl = canvas.getContext('webgl');
+    
+    if (!gl) {
+        // Se WebGL falhou, tenta algo que depende apenas da CPU
+        console.log("WebGL ausente. Tentando exploração via Canvas 2D...");
+        
+        // Cria um array gigante de pixels para forçar o GC (Garbage Collector)
+        let imageData = ctx.createImageData(800, 600);
+        let data = imageData.data;
+        
+        for(let i = 0; i < data.length; i += 4) {
+            data[i] = Math.random() * 255;
+            data[i+1] = Math.random() * 255;
+            data[i+2] = Math.random() * 255;
+            data[i+3] = 255;
         }
+        
+        ctx.putImageData(imageData, 0, 0);
+        results.push("GPU: FALLBACK_TO_2D - Exploit potencial via Canvas");
+    } else {
+        results.push("GPU: STABLE");
+    }
+} catch (e) {
+    results.push(`GPU: CRITICAL_FAIL - ${e.message}`);
+}
 
         // 3. Teste de Navegador/UA
         results.push(`BROWSER: ${navigator.userAgent.split(' ')[0]}`);
